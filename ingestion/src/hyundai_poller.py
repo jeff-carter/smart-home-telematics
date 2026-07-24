@@ -7,8 +7,8 @@ from pathlib import Path
 class HyundaiPoller(BasePoller):
     def __init__(self):
         super().__init__()
-        self.region = os.getenv("HYUNDAI_REGION")
-        self.brand = os.getenv("HYUNDAI_BRAND")
+        self.region = int(os.getenv("HYUNDAI_REGION"))
+        self.brand = int(os.getenv("HYUNDAI_BRAND"))
         self.username = os.getenv("HYUNDAI_USERNAME")
         self.password = os.getenv("HYUNDAI_PASSWORD")
         self.pin = os.getenv("HYUNDAI_PIN")
@@ -34,11 +34,15 @@ class HyundaiPoller(BasePoller):
 
         if os.getenv("ENABLE_DUMPS", "false").lower() == "true":
             print("Dumping vehicle data to JSON files...")
-            vm.dump_vehicles_to_json()
+            HyundaiPoller.dump_vehicles_to_json(vm.vehicles)
 
-    def dump_vehicles_to_json(self, vehicles):
-        directory = Path(__file__).resolve().parent / "dumps"
-        for vehicle in vehicles:
-            filename = f"vehicle_{vehicle.vin}.json"
-            with open(os.path.join(directory, filename), "w") as f:
-                json.dump(vehicle.__dict__, f, indent=4)
+    @staticmethod
+    def dump_vehicles_to_json(vehicles):
+        directory = Path(__file__).resolve().parent.parent / "dumps"
+        directory.mkdir(parents=True, exist_ok=True)
+        for vehicle_id in vehicles:
+            print(f"Dumping vehicle data for VIN {vehicles[vehicle_id].VIN}")
+            file_path = directory / f"vehicle_{vehicles[vehicle_id].VIN}.json"
+            with open(file_path, "w") as f:
+                json.dump(vehicles[vehicle_id].__dict__, f, indent=4, default=str)
+                print(f"Dumped vehicle data to {file_path}")
